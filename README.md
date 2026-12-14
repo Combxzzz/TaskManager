@@ -1,26 +1,36 @@
 # TaskManager
 
-This project was paused during development.
+A team task and project management API built with **Java 21** and **Spring Boot** as a hands-on learning project.
 
-It was being used as a learning project for Spring Boot, JPA, service-layer design, custom exceptions, and permission rules. As the scope grew, the codebase started to become harder to evolve safely because several parts were still incomplete or only partially tested.
+> **Status:** In development (domain model, business rules, and exception handling structured; web layer and security planned).
 
-Current status:
+---
 
-- the project is not considered finished
-- the architecture is still in progress
-- there are known inconsistencies and missing tests
-- it should be treated as a study/prototype project, not a production-ready application
+## Core Ideas
 
-Why it was paused:
+- **Projects & Teams:** Users can create projects and manage members with role-based permissions (`OWNER`, `ADMIN`, and `MEMBER`).
+- **Tasks:** Task tracking linked to projects and members, with a status workflow (`TODO`, `DOING`, `DONE`).
+- **Comments:** Project members can comment on tasks to track progress and discussions.
+- **Service-Layer Authorization:** Rules defining who can edit projects, add/remove members, and update or delete tasks and comments.
+- **Clean Layering:** Separation between JPA entities, validated `record` DTOs, mappers, repositories, services, and global exception handling (`@RestControllerAdvice`).
 
-- the scope became larger than expected
-- the project structure needs a cleaner foundation
-- development was moving faster than testing and validation
+---
 
-Planned direction for the future:
+## Tech Stack
 
-- return after more practice with smaller Spring Boot projects
-- rebuild or refactor parts of the application with better test coverage
-- improve consistency across services, permissions, and API behavior
+- Java 21
+- Spring Boot 3.5 (Web, Data JPA, Validation)
+- PostgreSQL
+- Lombok
+- SpringDoc OpenAPI (Swagger)
 
-If you are looking at this repository, the best way to understand it is as an intermediate learning project rather than a completed system.
+---
+
+## Upcoming Features (Roadmap)
+
+- [ ] **REST Controllers & Docs:** Expose HTTP endpoints and interactive documentation via Swagger/OpenAPI.
+- [ ] **Authentication & Security:** Add Spring Security with JWT authentication and password hashing (`BCrypt`).
+- [ ] **Transactions & Data Integrity:** Apply `@Transactional` to multi-step operations and handle cascading deletes properly.
+- [ ] **Pagination & Filtering:** Paginated responses and filtering for projects and tasks by user/member.
+- [ ] **Automated Tests:** Unit tests for service/permission rules and integration tests for API endpoints.
+- [ ] **Database Migrations:** Version-controlled schema management with Flyway or Liquibase.
