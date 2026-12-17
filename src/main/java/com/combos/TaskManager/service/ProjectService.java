@@ -14,10 +14,12 @@ import com.combos.TaskManager.repository.ProjectMemberRepository;
 import com.combos.TaskManager.repository.ProjectRepository;
 import com.combos.TaskManager.repository.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 public class ProjectService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
@@ -59,6 +61,7 @@ public class ProjectService {
         return role == ProjectRole.OWNER;
     }
 
+    @Transactional
     public ProjectResponseDTO createProject(Long requesterUserId, ProjectRequestDTO dto) {
         User user = findUserById(requesterUserId);
 
@@ -86,6 +89,7 @@ public class ProjectService {
         return ProjectMapper.toDTO(project);
     }
 
+    @Transactional
     public ProjectResponseDTO updateProject(Long requesterUserId, Long projectId, ProjectUpdateDTO dto) {
         Project project = findProjectById(projectId);
         ProjectMember requester = findMembershipByProjectAndUser(projectId, requesterUserId);
@@ -107,6 +111,7 @@ public class ProjectService {
         return ProjectMapper.toDTO(project);
     }
 
+    @Transactional
     public void deleteById(Long requesterUserId, Long projectId) {
         Project project = findProjectById(projectId);
         ProjectMember requester = findMembershipByProjectAndUser(projectId, requesterUserId);

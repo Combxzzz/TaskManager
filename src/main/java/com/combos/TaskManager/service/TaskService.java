@@ -11,20 +11,25 @@ import com.combos.TaskManager.exception.InvalidOperationException;
 import com.combos.TaskManager.exception.ResourceNotFoundException;
 import com.combos.TaskManager.exception.UnauthorizedException;
 import com.combos.TaskManager.mapper.TaskMapper;
+import com.combos.TaskManager.repository.CommentRepository;
 import com.combos.TaskManager.repository.ProjectMemberRepository;
 import com.combos.TaskManager.repository.TaskRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 public class TaskService {
     private final TaskRepository taskRepository;
     private final ProjectMemberRepository projectMemberRepository;
+    private final CommentRepository commentRepository;
 
-    public TaskService(TaskRepository taskRepository, ProjectMemberRepository projectMemberRepository) {
+    public TaskService(TaskRepository taskRepository, ProjectMemberRepository projectMemberRepository, CommentRepository commentRepository) {
         this.taskRepository = taskRepository;
         this.projectMemberRepository = projectMemberRepository;
+        this.commentRepository = commentRepository;
     }
 
     private Task findTaskById(Long id) {
@@ -43,6 +48,7 @@ public class TaskService {
         return isOwner || isProjectManager;
     }
 
+    @Transactional
     public TaskResponseDTO createTask(Long requesterUserId, TaskRequestDTO dto) {
         ProjectMember member = projectMemberRepository
                 .findByProjectIdAndUserId(dto.projectId(), requesterUserId)
@@ -73,6 +79,7 @@ public class TaskService {
         return TaskMapper.toDTO(task);
     }
 
+    @Transactional
     public TaskResponseDTO updateTask(Long requesterUserId, Long id, TaskUpdateDTO dto) {
         Task task = findTaskById(id);
 
@@ -96,6 +103,7 @@ public class TaskService {
         return TaskMapper.toDTO(task);
     }
 
+    @Transactional
     public TaskResponseDTO updateTaskStatus(Long requesterUserId, Long id, TaskStatus newStatus) {
         Task task = findTaskById(id);
 
@@ -117,6 +125,7 @@ public class TaskService {
         return TaskMapper.toDTO(task);
     }
 
+    @Transactional
     public void deleteById(Long requesterUserId, Long id) {
         Task task = findTaskById(id);
 
@@ -127,6 +136,7 @@ public class TaskService {
             );
         }
 
+        commentRepository.deleteByTaskId(id);
         taskRepository.delete(task);
     }
 }

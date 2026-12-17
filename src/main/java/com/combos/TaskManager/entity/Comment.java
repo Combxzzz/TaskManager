@@ -33,11 +33,10 @@ public class Comment {
 
     @ManyToOne
     @NotNull
-    @JoinColumn(name = "member_id", nullable = false)
+    @JoinColumn(name = "member_id")
     private ProjectMember member;
 
     @Column(nullable = false)
-    @NotNull
     private LocalDateTime createdAt;
 
     @PrePersist

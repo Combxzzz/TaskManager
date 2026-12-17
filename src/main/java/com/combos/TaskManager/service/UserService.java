@@ -3,22 +3,38 @@ package com.combos.TaskManager.service;
 import com.combos.TaskManager.dto.UserDTO.UserRequestDTO;
 import com.combos.TaskManager.dto.UserDTO.UserResponseDTO;
 import com.combos.TaskManager.dto.UserDTO.UserUpdateDTO;
+import com.combos.TaskManager.entity.ProjectMember;
 import com.combos.TaskManager.entity.User;
+import com.combos.TaskManager.entity.enums.ProjectRole;
 import com.combos.TaskManager.exception.DuplicateResourceException;
+import com.combos.TaskManager.exception.InvalidOperationException;
 import com.combos.TaskManager.exception.ResourceNotFoundException;
 import com.combos.TaskManager.exception.UnauthorizedException;
 import com.combos.TaskManager.mapper.UserMapper;
+import com.combos.TaskManager.repository.CommentRepository;
+import com.combos.TaskManager.repository.ProjectMemberRepository;
+import com.combos.TaskManager.repository.TaskRepository;
 import com.combos.TaskManager.repository.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 public class UserService {
     private final UserRepository repository;
+    private final TaskRepository taskRepository;
+    private final CommentRepository commentRepository;
+    private final ProjectMemberService projectMemberService;
+    private final ProjectMemberRepository projectMemberRepository;
 
-    public UserService(UserRepository repository) {
+    public UserService(UserRepository repository, TaskRepository taskRepository, CommentRepository commentRepository, ProjectMemberService projectMemberService, ProjectMemberRepository projectMemberRepository) {
         this.repository = repository;
+        this.taskRepository = taskRepository;
+        this.commentRepository = commentRepository;
+        this.projectMemberService = projectMemberService;
+        this.projectMemberRepository = projectMemberRepository;
     }
 
     private User findUserById(Long id) {
@@ -27,6 +43,7 @@ public class UserService {
         );
     }
 
+    @Transactional
     public UserResponseDTO createUser(UserRequestDTO dto) {
         if (repository.existsByEmail(dto.email())) {
             throw new DuplicateResourceException("User", "email", dto.email());
@@ -54,6 +71,7 @@ public class UserService {
         return UserMapper.toDTO(user);
     }
 
+    @Transactional
     public UserResponseDTO updateUser(Long requesterUserId, Long id, UserUpdateDTO dto) {
         User user = findUserById(id);
 
@@ -88,11 +106,31 @@ public class UserService {
         return UserMapper.toDTO(user);
     }
 
+    @Transactional
     public void deleteById(Long requesterUserId, Long id) {
         User user = findUserById(id);
+
         if (!user.getId().equals(requesterUserId)) {
             throw new UnauthorizedException("delete user", "You can only delete your own account");
         }
+
+        List<ProjectMember> membership = user.getMemberships();
+
+        boolean ownsAnyProject = membership.stream()
+                .anyMatch(m -> m.getRole() == ProjectRole.OWNER);
+        if (ownsAnyProject) {
+            throw new InvalidOperationException(
+                    "delete user",
+                    "You must delete your owned projects before deleting your account"
+            );
+        }
+
+        for (ProjectMember member : membership) {
+            taskRepository.clearMemberFromTask(member.getId());
+            commentRepository.clearMemberFromComments(member.getId());
+        }
+
+        projectMemberRepository.deleteAll(membership);
         repository.delete(user);
     }
 }

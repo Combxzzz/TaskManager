@@ -2,35 +2,37 @@ package com.combos.TaskManager.service;
 
 import com.combos.TaskManager.dto.ProjectMemberDTO.ProjectMemberRequestDTO;
 import com.combos.TaskManager.dto.ProjectMemberDTO.ProjectMemberResponseDTO;
-import com.combos.TaskManager.entity.Project;
-import com.combos.TaskManager.entity.ProjectMember;
-import com.combos.TaskManager.entity.User;
+import com.combos.TaskManager.entity.*;
 import com.combos.TaskManager.entity.enums.ProjectRole;
 import com.combos.TaskManager.exception.DuplicateResourceException;
 import com.combos.TaskManager.exception.ResourceNotFoundException;
 import com.combos.TaskManager.exception.UnauthorizedException;
 import com.combos.TaskManager.mapper.ProjectMemberMapper;
-import com.combos.TaskManager.repository.ProjectMemberRepository;
-import com.combos.TaskManager.repository.ProjectRepository;
-import com.combos.TaskManager.repository.UserRepository;
+import com.combos.TaskManager.repository.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 public class ProjectMemberService {
 
     private final ProjectMemberRepository projectMemberRepository;
     private final UserRepository userRepository;
     private final ProjectRepository projectRepository;
+    private final TaskRepository taskRepository;
+    private final CommentRepository commentRepository;
 
 
     public ProjectMemberService(ProjectMemberRepository projectMemberRepository,
                                 UserRepository userRepository,
-                                ProjectRepository projectRepository) {
+                                ProjectRepository projectRepository, TaskRepository taskRepository, CommentRepository commentRepository) {
         this.projectMemberRepository = projectMemberRepository;
         this.userRepository = userRepository;
         this.projectRepository = projectRepository;
+        this.taskRepository = taskRepository;
+        this.commentRepository = commentRepository;
     }
 
     private User findUserById(Long id) {
@@ -80,6 +82,7 @@ public class ProjectMemberService {
         };
     }
 
+    @Transactional
     public ProjectMemberResponseDTO addMember(Long requesterUserId, ProjectMemberRequestDTO dto) {
         User user = findUserById(dto.userId());
         Project project = findProjectById(dto.projectId());
@@ -118,6 +121,7 @@ public class ProjectMemberService {
         return ProjectMemberMapper.toDTO(member);
     }
 
+    @Transactional
     public void deleteMemberById(Long requesterUserId, Long memberId, Long projectId) {
         ProjectMember requester = findMembershipByProjectAndUser(projectId, requesterUserId);
         ProjectMember member = findProjectMemberById(memberId);
@@ -134,6 +138,8 @@ public class ProjectMemberService {
             throw new UnauthorizedException("remove member", "You do not have permission to remove this member");
         }
 
+        taskRepository.clearMemberFromTask(member.getId());
+        commentRepository.clearMemberFromComments(member.getId());
         projectMemberRepository.delete(member);
     }
 }

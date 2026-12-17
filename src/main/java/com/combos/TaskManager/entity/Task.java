@@ -25,7 +25,7 @@ public class Task {
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "project_member_id", nullable = false)
+    @JoinColumn(name = "project_member_id")
     private ProjectMember member;
 
     @Column(length = 150, nullable = false)
@@ -39,7 +39,6 @@ public class Task {
 
     @Column(nullable = false)
     @Enumerated(value = EnumType.STRING)
-    @NotNull
     private TaskStatus status;
 
     @Column(updatable = false, nullable = false)

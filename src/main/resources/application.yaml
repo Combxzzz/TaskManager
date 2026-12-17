@@ -14,3 +14,5 @@ spring:
     properties:
       hibernate:
         format_sql: true
+# TODO: Flyway migrations
+# TODO .ENV implementation

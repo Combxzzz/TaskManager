@@ -11,10 +11,12 @@ import com.combos.TaskManager.exception.UnauthorizedException;
 import com.combos.TaskManager.mapper.CommentMapper;
 import com.combos.TaskManager.repository.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 public class CommentService {
     private final CommentRepository commentRepository;
     private final TaskRepository taskRepository;
@@ -49,6 +51,7 @@ public class CommentService {
                 .orElse(false);
     }
 
+    @Transactional
     public CommentResponseDTO createComment(Long requesterUserId, CommentRequestDTO dto) {
         Task task = findTaskById(dto.taskId());
 
@@ -78,6 +81,7 @@ public class CommentService {
                 .toList();
     }
 
+    @Transactional
     public CommentResponseDTO updateComment(Long commentId, Long requesterUserId, CommentUpdateDTO dto) {
         Comment comment = findCommentById(commentId);
 
@@ -96,6 +100,7 @@ public class CommentService {
         return CommentMapper.toDTO(comment);
     }
 
+    @Transactional
     public void deleteComment(Long requestUserId, Long commentId) {
         Comment comment = findCommentById(commentId);
 

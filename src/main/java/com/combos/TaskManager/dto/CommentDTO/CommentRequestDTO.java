@@ -6,7 +6,6 @@ import jakarta.validation.constraints.Size;
 
 public record CommentRequestDTO(
         @NotBlank @Size(max = 500) String content,
-        @NotNull Long taskId,
-        @NotNull Long memberId
+        @NotNull Long taskId
 ) {
 }
