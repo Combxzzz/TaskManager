@@ -15,4 +15,8 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Comment c SET c.member = null WHERE c.member.id = :memberId")
     void clearMemberFromComments(@Param("memberId") Long memberId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("DELETE FROM Comment c WHERE c.task.project.id = :projectId")
+    void deleteByProjectId(@Param("projectId") Long projectId);
 }

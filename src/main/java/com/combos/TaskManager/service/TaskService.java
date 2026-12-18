@@ -39,7 +39,13 @@ public class TaskService {
     }
 
     private boolean canModifyTask(Task task, Long requesterUserId) {
-        boolean isOwner = task.getMember().getUser().getId().equals(requesterUserId);
+        boolean isOwner;
+        if (task.getMember() != null) {
+            isOwner = task.getMember().getUser().getId().equals(requesterUserId);
+        } else {
+            isOwner = false;
+        }
+
         boolean isProjectManager = projectMemberRepository
                 .findByProjectIdAndUserId(task.getProject().getId(), requesterUserId)
                 .map(m -> m.getRole() == ProjectRole.ADMIN || m.getRole() == ProjectRole.OWNER)

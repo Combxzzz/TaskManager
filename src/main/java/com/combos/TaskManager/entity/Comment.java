@@ -32,7 +32,6 @@ public class Comment {
     private Task task;
 
     @ManyToOne
-    @NotNull
     @JoinColumn(name = "member_id")
     private ProjectMember member;
 

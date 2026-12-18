@@ -10,9 +10,7 @@ import com.combos.TaskManager.entity.enums.ProjectRole;
 import com.combos.TaskManager.exception.ResourceNotFoundException;
 import com.combos.TaskManager.exception.UnauthorizedException;
 import com.combos.TaskManager.mapper.ProjectMapper;
-import com.combos.TaskManager.repository.ProjectMemberRepository;
-import com.combos.TaskManager.repository.ProjectRepository;
-import com.combos.TaskManager.repository.UserRepository;
+import com.combos.TaskManager.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,12 +22,16 @@ public class ProjectService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
     private final ProjectMemberRepository projectMemberRepository;
+    private final CommentRepository commentRepository;
+    private final TaskRepository taskRepository;
 
     public ProjectService(ProjectRepository projectRepository, UserRepository userRepository,
-                          ProjectMemberRepository projectMemberRepository) {
+                          ProjectMemberRepository projectMemberRepository, CommentRepository commentRepository, TaskRepository taskRepository) {
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
         this.projectMemberRepository = projectMemberRepository;
+        this.commentRepository = commentRepository;
+        this.taskRepository = taskRepository;
     }
 
     private Project findProjectById(Long id) {
@@ -120,6 +122,9 @@ public class ProjectService {
             throw new UnauthorizedException("delete project", "Only owners can delete this project");
         }
 
+        commentRepository.deleteByProjectId(projectId);
+        taskRepository.deleteByProjectId(projectId);
+        projectMemberRepository.deleteByProjectId(projectId);
         projectRepository.delete(project);
     }
 }

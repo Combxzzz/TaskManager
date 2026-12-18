@@ -85,6 +85,10 @@ public class CommentService {
     public CommentResponseDTO updateComment(Long commentId, Long requesterUserId, CommentUpdateDTO dto) {
         Comment comment = findCommentById(commentId);
 
+        if (comment.getMember() == null) {
+            throw new UnauthorizedException("update comment", "Only the comment author can update this comment");
+        }
+
         if (!comment.getMember().getUser().getId().equals(requesterUserId)) {
             throw new UnauthorizedException("update comment", "Only the comment author can update this comment");
         }
@@ -104,7 +108,13 @@ public class CommentService {
     public void deleteComment(Long requestUserId, Long commentId) {
         Comment comment = findCommentById(commentId);
 
-        boolean isOwner = comment.getMember().getUser().getId().equals(requestUserId);
+        boolean isOwner;
+        if (comment.getMember() != null) {
+            isOwner = comment.getMember().getUser().getId().equals(requestUserId);
+        } else {
+            isOwner = false;
+        }
+
         boolean canManageComments = canManageProjectComments(comment.getTask().getProject().getId(), requestUserId);
 
         if (!isOwner && !canManageComments) {
