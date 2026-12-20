@@ -43,7 +43,6 @@ public class TaskMapper {
                         : null,
                 task.getCreatedAt(),
                 task.getUpdatedAt(),
-                ProjectMapper.toSummaryDTO(task.getProject()),
                 comments
         );
     }

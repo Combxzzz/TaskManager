@@ -31,7 +31,6 @@ public class ProjectMemberMapper {
         return new ProjectMemberResponseDTO(
                 projectMember.getId(),
                 UserMapper.toDTO(projectMember.getUser()),
-                ProjectMapper.toDTO(projectMember.getProject()),
                 projectMember.getRole()
         );
     }

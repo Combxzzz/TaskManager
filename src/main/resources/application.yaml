@@ -3,9 +3,9 @@ spring:
     name: TaskManager
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/task_manager
-    username: combos
-    password: 123
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:task_manager}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
 
   jpa:
     hibernate:
@@ -15,4 +15,3 @@ spring:
       hibernate:
         format_sql: true
 # TODO: Flyway migrations
-# TODO .ENV implementation

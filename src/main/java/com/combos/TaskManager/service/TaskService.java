@@ -32,10 +32,16 @@ public class TaskService {
         this.commentRepository = commentRepository;
     }
 
-    private Task findTaskById(Long id) {
-        return taskRepository.findById(id).orElseThrow(
+    private Task findTaskById(Long id, Long projectId) {
+        Task task = taskRepository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("Task", "id", id)
         );
+
+        if (!task.getProject().getId().equals(projectId)) {
+            throw new ResourceNotFoundException("Task", "id", id);
+        }
+
+        return task;
     }
 
     private boolean canModifyTask(Task task, Long requesterUserId) {
@@ -55,9 +61,13 @@ public class TaskService {
     }
 
     @Transactional
-    public TaskResponseDTO createTask(Long requesterUserId, TaskRequestDTO dto) {
+    public TaskResponseDTO createTask(
+            TaskRequestDTO dto,
+            Long requesterUserId,
+            Long projectId
+    ) {
         ProjectMember member = projectMemberRepository
-                .findByProjectIdAndUserId(dto.projectId(), requesterUserId)
+                .findByProjectIdAndUserId(projectId, requesterUserId)
                 .orElseThrow(() -> new UnauthorizedException(
                         "create task",
                         "You must be a member of this project"
@@ -73,21 +83,26 @@ public class TaskService {
         return TaskMapper.toDTO(task);
     }
 
-    public List<TaskResponseDTO> findAll() {
-        return taskRepository.findAll().stream()
+    public List<TaskResponseDTO> findAllByProjectId(Long projectId) {
+        return taskRepository.findByProjectId(projectId).stream()
                 .map(TaskMapper::toDTO)
                 .toList();
     }
 
-    public TaskResponseDTO findById(Long id) {
-        Task task = findTaskById(id);
+    public TaskResponseDTO findById(Long projectId, Long id) {
+        Task task = findTaskById(id, projectId);
 
         return TaskMapper.toDTO(task);
     }
 
     @Transactional
-    public TaskResponseDTO updateTask(Long requesterUserId, Long id, TaskUpdateDTO dto) {
-        Task task = findTaskById(id);
+    public TaskResponseDTO updateTask(
+            TaskUpdateDTO dto,
+            Long requesterUserId,
+            Long projectId,
+            Long id
+    ) {
+        Task task = findTaskById(id, projectId);
 
         if (!canModifyTask(task, requesterUserId)) {
             throw new UnauthorizedException(
@@ -110,8 +125,13 @@ public class TaskService {
     }
 
     @Transactional
-    public TaskResponseDTO updateTaskStatus(Long requesterUserId, Long id, TaskStatus newStatus) {
-        Task task = findTaskById(id);
+    public TaskResponseDTO updateTaskStatus(
+            TaskStatus newStatus,
+            Long requesterUserId,
+            Long projectId,
+            Long id
+    ) {
+        Task task = findTaskById(id, projectId);
 
         if (!canModifyTask(task, requesterUserId)) {
             throw new UnauthorizedException(
@@ -132,8 +152,12 @@ public class TaskService {
     }
 
     @Transactional
-    public void deleteById(Long requesterUserId, Long id) {
-        Task task = findTaskById(id);
+    public void deleteById(
+            Long requesterUserId,
+            Long projectId,
+            Long id
+    ) {
+        Task task = findTaskById(id, projectId);
 
         if (!canModifyTask(task, requesterUserId)) {
             throw new UnauthorizedException(

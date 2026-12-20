@@ -9,6 +9,7 @@ import com.combos.TaskManager.exception.InvalidOperationException;
 import com.combos.TaskManager.exception.ResourceNotFoundException;
 import com.combos.TaskManager.exception.UnauthorizedException;
 import com.combos.TaskManager.mapper.CommentMapper;
+import com.combos.TaskManager.mapper.TaskMapper;
 import com.combos.TaskManager.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,10 +39,16 @@ public class CommentService {
         );
     }
 
-    private Task findTaskById(Long id) {
-        return taskRepository.findById(id).orElseThrow(
+    private Task findTaskById(Long projectId, Long id) {
+        Task task = taskRepository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("Task", "id", id)
         );
+
+        if (!task.getProject().getId().equals(projectId)) {
+            throw new ResourceNotFoundException("Task", "id", id);
+        }
+
+        return task;
     }
 
     private boolean canManageProjectComments(Long projectId, Long userId) {
@@ -52,12 +59,17 @@ public class CommentService {
     }
 
     @Transactional
-    public CommentResponseDTO createComment(Long requesterUserId, CommentRequestDTO dto) {
-        Task task = findTaskById(dto.taskId());
+    public CommentResponseDTO createComment(
+            CommentRequestDTO dto,
+            Long requesterUserId,
+            Long projectId,
+            Long taskId
+    ) {
+        Task task = findTaskById(projectId, taskId);
 
         ProjectMember member = projectMemberRepository
                 .findByProjectIdAndUserId(
-                        task.getProject().getId(),
+                        projectId,
                         requesterUserId
                 )
                 .orElseThrow(() -> new UnauthorizedException(
@@ -75,15 +87,36 @@ public class CommentService {
         return CommentMapper.toDTO(comment);
     }
 
-    public List<CommentResponseDTO> findAllByTaskId(Long taskId) {
+    public List<CommentResponseDTO> findAllByTaskId(Long projectId, Long taskId) {
+        findTaskById(projectId, taskId);
         return commentRepository.findByTaskId(taskId).stream()
                 .map(CommentMapper::toDTO)
                 .toList();
     }
 
-    @Transactional
-    public CommentResponseDTO updateComment(Long commentId, Long requesterUserId, CommentUpdateDTO dto) {
+    public CommentResponseDTO findById(Long projectId, Long taskId, Long commentId) {
         Comment comment = findCommentById(commentId);
+
+        if (!comment.getTask().getId().equals(taskId) || !comment.getTask().getProject().getId().equals(projectId)) {
+            throw new ResourceNotFoundException("Comment", "id", commentId);
+        }
+
+        return CommentMapper.toDTO(comment);
+    }
+
+    @Transactional
+    public CommentResponseDTO updateComment(
+            CommentUpdateDTO dto,
+            Long requesterUserId,
+            Long projectId,
+            Long taskId,
+            Long commentId
+    ) {
+        Comment comment = findCommentById(commentId);
+
+        if (!comment.getTask().getId().equals(taskId) || !comment.getTask().getProject().getId().equals(projectId)) {
+            throw new ResourceNotFoundException("Comment", "id", commentId);
+        }
 
         if (comment.getMember() == null) {
             throw new UnauthorizedException("update comment", "Only the comment author can update this comment");
@@ -105,17 +138,26 @@ public class CommentService {
     }
 
     @Transactional
-    public void deleteComment(Long requestUserId, Long commentId) {
+    public void deleteComment(
+            Long requesterUserId,
+            Long projectId,
+            Long taskId,
+            Long commentId
+    ) {
         Comment comment = findCommentById(commentId);
+
+        if (!comment.getTask().getId().equals(taskId) || !comment.getTask().getProject().getId().equals(projectId)) {
+            throw new ResourceNotFoundException("Comment", "id", commentId);
+        }
 
         boolean isOwner;
         if (comment.getMember() != null) {
-            isOwner = comment.getMember().getUser().getId().equals(requestUserId);
+            isOwner = comment.getMember().getUser().getId().equals(requesterUserId);
         } else {
             isOwner = false;
         }
 
-        boolean canManageComments = canManageProjectComments(comment.getTask().getProject().getId(), requestUserId);
+        boolean canManageComments = canManageProjectComments(projectId, requesterUserId);
 
         if (!isOwner && !canManageComments) {
             throw new UnauthorizedException(

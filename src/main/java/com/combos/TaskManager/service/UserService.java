@@ -26,14 +26,12 @@ public class UserService {
     private final UserRepository repository;
     private final TaskRepository taskRepository;
     private final CommentRepository commentRepository;
-    private final ProjectMemberService projectMemberService;
     private final ProjectMemberRepository projectMemberRepository;
 
     public UserService(UserRepository repository, TaskRepository taskRepository, CommentRepository commentRepository, ProjectMemberService projectMemberService, ProjectMemberRepository projectMemberRepository) {
         this.repository = repository;
         this.taskRepository = taskRepository;
         this.commentRepository = commentRepository;
-        this.projectMemberService = projectMemberService;
         this.projectMemberRepository = projectMemberRepository;
     }
 

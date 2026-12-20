@@ -1,7 +1,6 @@
 package com.combos.TaskManager.dto.TaskDTO;
 
 import com.combos.TaskManager.dto.CommentDTO.CommentResponseDTO;
-import com.combos.TaskManager.dto.ProjectDTO.ProjectSummaryDTO;
 import com.combos.TaskManager.dto.UserDTO.UserResponseDTO;
 import com.combos.TaskManager.entity.enums.TaskStatus;
 
@@ -16,7 +15,6 @@ public record TaskResponseDTO(
         UserResponseDTO creator,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
-        ProjectSummaryDTO project,
         List<CommentResponseDTO> comments
 ) {
 }
