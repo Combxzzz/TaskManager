@@ -28,7 +28,12 @@ public class UserService {
     private final CommentRepository commentRepository;
     private final ProjectMemberRepository projectMemberRepository;
 
-    public UserService(UserRepository repository, TaskRepository taskRepository, CommentRepository commentRepository, ProjectMemberService projectMemberService, ProjectMemberRepository projectMemberRepository) {
+    public UserService(
+            UserRepository repository,
+            TaskRepository taskRepository,
+            CommentRepository commentRepository,
+            ProjectMemberRepository projectMemberRepository
+    ) {
         this.repository = repository;
         this.taskRepository = taskRepository;
         this.commentRepository = commentRepository;
@@ -78,24 +83,42 @@ public class UserService {
         }
 
         if (dto.name() != null) {
+            if (dto.name().isBlank()) {
+                throw new InvalidOperationException("update user", "Name cannot be blank");
+            }
             user.setName(dto.name());
         }
 
-        if (dto.nickname() != null && !dto.nickname().equals(user.getNickname())) {
-            if (repository.existsByNickname(dto.nickname())) {
-                throw new DuplicateResourceException("User", "nickname", dto.nickname());
+        if (dto.nickname() != null) {
+            if (dto.nickname().isBlank()) {
+                throw new InvalidOperationException("update user", "Nickname cannot be blank");
             }
-            user.setNickname(dto.nickname());
+            if (!dto.nickname().equals(user.getNickname())) {
+                if (repository.existsByNickname(dto.nickname())) {
+                    throw new DuplicateResourceException("User", "nickname", dto.nickname());
+                }
+
+                user.setNickname(dto.nickname());
+            }
         }
 
-        if (dto.email() != null && !dto.email().equals(user.getEmail())) {
-            if (repository.existsByEmail(dto.email())) {
-                throw new DuplicateResourceException("User", "email", dto.email());
+        if (dto.email() != null) {
+            if (dto.email().isBlank()) {
+                throw new InvalidOperationException("update user", "Email cannot be blank");
             }
-            user.setEmail(dto.email());
+            if (!dto.email().equals(user.getEmail())) {
+                if (repository.existsByEmail(dto.email())) {
+                    throw new DuplicateResourceException("User", "email", dto.email());
+                }
+
+                user.setEmail(dto.email());
+            }
         }
 
         if (dto.password() != null) {
+            if (dto.password().isBlank()) {
+                throw new InvalidOperationException("update user", "Password cannot be blank");
+            }
             user.setPassword(dto.password()); // TODO: Password encoder here
         }
 

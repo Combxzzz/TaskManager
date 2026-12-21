@@ -7,6 +7,7 @@ import com.combos.TaskManager.entity.Project;
 import com.combos.TaskManager.entity.ProjectMember;
 import com.combos.TaskManager.entity.User;
 import com.combos.TaskManager.entity.enums.ProjectRole;
+import com.combos.TaskManager.exception.InvalidOperationException;
 import com.combos.TaskManager.exception.ResourceNotFoundException;
 import com.combos.TaskManager.exception.UnauthorizedException;
 import com.combos.TaskManager.mapper.ProjectMapper;
@@ -101,10 +102,16 @@ public class ProjectService {
         }
 
         if (dto.name() != null) {
+            if (dto.name().isBlank()) {
+                throw new InvalidOperationException("update project", "Name cannot be blank");
+            }
             project.setName(dto.name());
         }
 
         if (dto.description() != null) {
+            if (dto.description().isBlank()) {
+                throw new InvalidOperationException("update project", "Description cannot be blank");
+            }
             project.setDescription(dto.description());
         }
 

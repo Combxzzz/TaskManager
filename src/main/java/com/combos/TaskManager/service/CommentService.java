@@ -5,11 +5,9 @@ import com.combos.TaskManager.dto.CommentDTO.CommentResponseDTO;
 import com.combos.TaskManager.dto.CommentDTO.CommentUpdateDTO;
 import com.combos.TaskManager.entity.*;
 import com.combos.TaskManager.entity.enums.ProjectRole;
-import com.combos.TaskManager.exception.InvalidOperationException;
 import com.combos.TaskManager.exception.ResourceNotFoundException;
 import com.combos.TaskManager.exception.UnauthorizedException;
 import com.combos.TaskManager.mapper.CommentMapper;
-import com.combos.TaskManager.mapper.TaskMapper;
 import com.combos.TaskManager.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,8 +24,8 @@ public class CommentService {
     public CommentService(
             CommentRepository commentRepository,
             TaskRepository taskRepository,
-            ProjectMemberRepository projectMemberRepository) {
-
+            ProjectMemberRepository projectMemberRepository
+    ) {
         this.commentRepository = commentRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.taskRepository = taskRepository;
@@ -126,11 +124,7 @@ public class CommentService {
             throw new UnauthorizedException("update comment", "Only the comment author can update this comment");
         }
 
-        if (dto.content() != null) {
-            comment.setContent(dto.content());
-        } else {
-            throw new InvalidOperationException("update comment", "Comment content cannot be null");
-        }
+        comment.setContent(dto.content());
 
         comment = commentRepository.save(comment);
 

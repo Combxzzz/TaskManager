@@ -112,10 +112,16 @@ public class TaskService {
         }
 
         if (dto.name() != null) {
+            if (dto.name().isBlank()) {
+                throw new InvalidOperationException("update task", "Name cannot be blank");
+            }
             task.setName(dto.name());
         }
 
         if (dto.description() != null) {
+            if (dto.description().isBlank()) {
+                throw new InvalidOperationException("update task", "Description cannot be blank");
+            }
             task.setDescription(dto.description());
         }
 
