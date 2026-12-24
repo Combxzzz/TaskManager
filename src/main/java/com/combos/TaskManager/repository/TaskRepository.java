@@ -13,7 +13,7 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     @Query("UPDATE Task t SET t.member = null WHERE t.member.id = :memberId")
     void clearMemberFromTask(@Param("memberId") Long memberId);
 
-    @Modifying(flushAutomatically = true)
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("DELETE FROM Task t WHERE t.project.id = :projectId")
     void deleteByProjectId(@Param("projectId") Long projectId);
 
