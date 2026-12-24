@@ -33,4 +33,7 @@ build/
 .vscode/
 
 ### AGENTS ###
+.codex
+.freebuff
 AGENTS.md
+AGENTS-CONDUCT.md
