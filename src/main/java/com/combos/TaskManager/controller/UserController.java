@@ -1,8 +1,10 @@
 package com.combos.TaskManager.controller;
 
+import com.combos.TaskManager.dto.ProjectDTO.ProjectResponseDTO;
 import com.combos.TaskManager.dto.UserDTO.UserRequestDTO;
 import com.combos.TaskManager.dto.UserDTO.UserResponseDTO;
 import com.combos.TaskManager.dto.UserDTO.UserUpdateDTO;
+import com.combos.TaskManager.service.ProjectService;
 import com.combos.TaskManager.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -24,9 +26,11 @@ import java.util.List;
 @RequestMapping("/api/users")
 public class UserController {
     private final UserService userService;
+    private final ProjectService projectService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, ProjectService projectService) {
         this.userService = userService;
+        this.projectService = projectService;
     }
 
     @PostMapping
@@ -49,6 +53,11 @@ public class UserController {
     @GetMapping("/{id}")
     public UserResponseDTO findById(@PathVariable Long id) {
         return userService.findById(id);
+    }
+
+    @GetMapping("/{id}/projects")
+    public List<ProjectResponseDTO> findProjectsByUserId(@PathVariable Long id) {
+        return projectService.findAllByUserId(id);
     }
 
     @PutMapping("/{id}")

@@ -92,6 +92,13 @@ public class ProjectService {
         return ProjectMapper.toDTO(project);
     }
 
+    public List<ProjectResponseDTO> findAllByUserId(Long userId) {
+        findUserById(userId);
+        return projectRepository.findByMembers_User_Id(userId).stream()
+                .map(ProjectMapper::toDTO)
+                .toList();
+    }
+
     @Transactional
     public ProjectResponseDTO updateProject(Long requesterUserId, Long projectId, ProjectUpdateDTO dto) {
         Project project = findProjectById(projectId);
@@ -122,7 +129,7 @@ public class ProjectService {
 
     @Transactional
     public void deleteById(Long requesterUserId, Long projectId) {
-        Project project = findProjectById(projectId);
+        findProjectById(projectId);
         ProjectMember requester = findMembershipByProjectAndUser(projectId, requesterUserId);
 
         if (!isProjectOwner(requester.getRole())) {
@@ -132,6 +139,6 @@ public class ProjectService {
         commentRepository.deleteByProjectId(projectId);
         taskRepository.deleteByProjectId(projectId);
         projectMemberRepository.deleteByProjectId(projectId);
-        projectRepository.delete(project);
+        projectRepository.deleteById(projectId);
     }
 }
