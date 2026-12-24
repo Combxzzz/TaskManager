@@ -1,6 +1,5 @@
 package com.combos.TaskManager.repository;
 
-import com.combos.TaskManager.dto.ProjectMemberDTO.ProjectMemberResponseDTO;
 import com.combos.TaskManager.entity.Project;
 import com.combos.TaskManager.entity.ProjectMember;
 import com.combos.TaskManager.entity.User;
@@ -17,9 +16,11 @@ public interface ProjectMemberRepository extends JpaRepository<ProjectMember, Lo
 
     Optional<ProjectMember> findByProjectIdAndUserId(Long projectId, Long userId);
 
+    Optional<ProjectMember> findByProjectIdAndId(Long projectId, Long id);
+
     List<ProjectMember> findByProjectId(Long projectId);
 
-    @Modifying(flushAutomatically = true)
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("DELETE FROM ProjectMember pm WHERE pm.project.id = :projectId")
     void deleteByProjectId(@Param("projectId") Long projectId);
 }

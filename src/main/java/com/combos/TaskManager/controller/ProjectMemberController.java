@@ -2,11 +2,13 @@ package com.combos.TaskManager.controller;
 
 import com.combos.TaskManager.dto.ProjectMemberDTO.ProjectMemberRequestDTO;
 import com.combos.TaskManager.dto.ProjectMemberDTO.ProjectMemberResponseDTO;
+import com.combos.TaskManager.dto.ProjectMemberDTO.ProjectMemberUpdateDTO;
 import com.combos.TaskManager.service.ProjectMemberService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -19,7 +21,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/project_members")
+@RequestMapping("/api/projects/{projectId}/project-members")
 public class ProjectMemberController {
     private final ProjectMemberService projectMemberService;
 
@@ -35,27 +37,41 @@ public class ProjectMemberController {
         ProjectMemberResponseDTO added = projectMemberService.addMember(requesterId, request);
         URI uri = ServletUriComponentsBuilder
                 .fromCurrentRequest()
-                .path("/{projectId}/members/{userId}")
-                .buildAndExpand(request.projectId(), added.user().id())
+                .path("/{memberId}")
+                .buildAndExpand(added.id())
                 .toUri();
 
         return ResponseEntity.created(uri).body(added);
     }
 
-    @GetMapping("/{projectId}/members")
+    @PatchMapping("/{memberId}")
+    public ResponseEntity<ProjectMemberResponseDTO> updateMemberRole(
+            @RequestHeader("X-User-Id") Long requesterUserId,
+            @PathVariable Long memberId,
+            @PathVariable Long projectId,
+            @RequestBody @Valid ProjectMemberUpdateDTO request
+    ) {
+        ProjectMemberResponseDTO updated = projectMemberService.updateMemberRole(
+                requesterUserId, memberId, projectId, request
+        );
+
+        return ResponseEntity.ok().body(updated);
+    }
+
+    @GetMapping
     public List<ProjectMemberResponseDTO> findAllByProjectId(@PathVariable Long projectId) {
         return projectMemberService.findAllByProjectId(projectId);
     }
 
-    @GetMapping("/{projectId}/members/{userId}")
-    public ProjectMemberResponseDTO findByProjectIdAndUserId(
+    @GetMapping("/{memberId}")
+    public ProjectMemberResponseDTO findByProjectIdAndMemberId(
             @PathVariable Long projectId,
-            @PathVariable Long userId
+            @PathVariable Long memberId
     ) {
-        return projectMemberService.findByProjectIdAndUserId(projectId, userId);
+        return projectMemberService.findByProjectIdAndMemberId(projectId, memberId);
     }
 
-    @DeleteMapping("/{projectId}/members/{memberId}")
+    @DeleteMapping("/{memberId}")
     public ResponseEntity<Void> deleteMemberById(
             @RequestHeader("X-User-Id") Long requesterId,
             @PathVariable Long projectId,

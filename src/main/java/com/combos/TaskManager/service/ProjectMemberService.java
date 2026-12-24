@@ -2,9 +2,11 @@ package com.combos.TaskManager.service;
 
 import com.combos.TaskManager.dto.ProjectMemberDTO.ProjectMemberRequestDTO;
 import com.combos.TaskManager.dto.ProjectMemberDTO.ProjectMemberResponseDTO;
+import com.combos.TaskManager.dto.ProjectMemberDTO.ProjectMemberUpdateDTO;
 import com.combos.TaskManager.entity.*;
 import com.combos.TaskManager.entity.enums.ProjectRole;
 import com.combos.TaskManager.exception.DuplicateResourceException;
+import com.combos.TaskManager.exception.InvalidOperationException;
 import com.combos.TaskManager.exception.ResourceNotFoundException;
 import com.combos.TaskManager.exception.UnauthorizedException;
 import com.combos.TaskManager.mapper.ProjectMemberMapper;
@@ -47,12 +49,6 @@ public class ProjectMemberService {
         );
     }
 
-    private ProjectMember findProjectMemberById(Long id) {
-        return projectMemberRepository.findById(id).orElseThrow(
-                () -> new ResourceNotFoundException("ProjectMember", "id", id)
-        );
-    }
-
     private ProjectMember findMembershipByProjectAndUser(Long projectId, Long userId) {
         return projectMemberRepository.findByProjectIdAndUserId(projectId, userId).orElseThrow(
                 () -> new UnauthorizedException(
@@ -62,24 +58,52 @@ public class ProjectMemberService {
         );
     }
 
+    private ProjectMember findByProjectIdAndId(Long projectId, Long memberId) {
+        return projectMemberRepository.findByProjectIdAndId(projectId, memberId).orElseThrow(
+                () -> new ResourceNotFoundException(
+                        String.format(
+                                "ProjectMember with id: %s not found in Project with id: %s",
+                                memberId, projectId
+                        )
+                )
+        );
+    }
+
     private boolean canManageMembers(ProjectRole role) {
         return role == ProjectRole.OWNER || role == ProjectRole.ADMIN;
     }
 
-    private boolean canRemoveMember(ProjectMember requester, ProjectMember target) {
-        if (!requester.getProject().getId().equals(target.getProject().getId())) {
-            return false;
-        }
-
+    private void checkIfCanRemoveMember(ProjectMember requester, ProjectMember target) {
         if (requester.getId().equals(target.getId())) {
-            return false;
+            throw new InvalidOperationException(
+                    "remove member",
+                    "Cannot remove yourself"
+            );
         }
 
-        return switch (requester.getRole()) {
-            case OWNER -> target.getRole() != ProjectRole.OWNER;
-            case ADMIN -> target.getRole() == ProjectRole.MEMBER;
-            case MEMBER -> false;
-        };
+        switch (requester.getRole()) {
+            case OWNER -> {
+                if (target.getRole() == ProjectRole.OWNER) {
+                    throw new UnauthorizedException(
+                            "remove member",
+                            "Cannot remove another owner"
+                    );
+                }
+            }
+            case ADMIN -> {
+                if (target.getRole() != ProjectRole.MEMBER) {
+                    throw new UnauthorizedException(
+                            "remove member",
+                            "Admins can only remove members"
+                    );
+                }
+            }
+            case MEMBER ->
+                throw new UnauthorizedException(
+                        "remove member",
+                        "Only the owner or the admins of the project have permission to remove members"
+                );
+        }
     }
 
     @Transactional
@@ -112,11 +136,53 @@ public class ProjectMemberService {
                 .toList();
     }
 
-    public ProjectMemberResponseDTO findByProjectIdAndUserId(Long projectId, Long userId) {
-        ProjectMember member = projectMemberRepository.findByProjectIdAndUserId(projectId, userId)
-                .orElseThrow(
-                        () -> new ResourceNotFoundException("ProjectMember", "userId", userId)
-                );
+    public ProjectMemberResponseDTO findByProjectIdAndMemberId(Long projectId, Long memberId) {
+        ProjectMember member = findByProjectIdAndId(projectId, memberId);
+
+        return ProjectMemberMapper.toDTO(member);
+    }
+
+    @Transactional
+    public ProjectMemberResponseDTO updateMemberRole(
+            Long requesterUserId,
+            Long memberId,
+            Long projectId,
+            ProjectMemberUpdateDTO request
+    ) {
+        ProjectMember requester = findMembershipByProjectAndUser(projectId, requesterUserId);
+        ProjectMember member = findByProjectIdAndId(projectId, memberId);
+
+        if (requester.getRole() != ProjectRole.OWNER) {
+            throw new UnauthorizedException(
+                    "update project member",
+                    "Requester must be a project owner"
+            );
+        }
+
+        if (requester.getId().equals(member.getId())) {
+            throw new InvalidOperationException(
+                    "update project member",
+                    "Cannot update your own role"
+            );
+        }
+
+        if (request.role() == member.getRole()) {
+            throw new InvalidOperationException(
+                    "update project member",
+                    "Member already has this role"
+            );
+        }
+
+        if (request.role() == ProjectRole.OWNER) {
+            throw new InvalidOperationException(
+                    "update project member",
+                    "Project must have only one owner"
+            );
+        }
+
+        member.setRole(request.role());
+
+        member = projectMemberRepository.save(member);
 
         return ProjectMemberMapper.toDTO(member);
     }
@@ -124,19 +190,9 @@ public class ProjectMemberService {
     @Transactional
     public void deleteMemberById(Long requesterUserId, Long memberId, Long projectId) {
         ProjectMember requester = findMembershipByProjectAndUser(projectId, requesterUserId);
-        ProjectMember member = findProjectMemberById(memberId);
+        ProjectMember member = findByProjectIdAndId(projectId, memberId);
 
-        if (!member.getProject().getId().equals(projectId)) {
-            throw new ResourceNotFoundException("Member does not belong to this project");
-        }
-
-        if (!canManageMembers(requester.getRole())) {
-            throw new UnauthorizedException("remove member", "Only owners or admins can remove members");
-        }
-
-        if (!canRemoveMember(requester, member)) {
-            throw new UnauthorizedException("remove member", "You do not have permission to remove this member");
-        }
+        checkIfCanRemoveMember(requester, member);
 
         taskRepository.clearMemberFromTask(member.getId());
         commentRepository.clearMemberFromComments(member.getId());
