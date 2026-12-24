@@ -4,6 +4,7 @@ import lombok.Getter;
 
 @Getter
 public class UnauthorizedException extends RuntimeException {
+    // SC: 403
     private final String action;
     private final String reason;
 

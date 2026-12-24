@@ -4,6 +4,7 @@ import lombok.Getter;
 
 @Getter
 public class InvalidOperationException extends RuntimeException {
+    // SC: 400
     private final String operation;
     private final String reason;
 

@@ -4,6 +4,7 @@ import lombok.Getter;
 
 @Getter
 public class ResourceNotFoundException extends RuntimeException {
+    // 404
     private final String resourceName;
     private final String fieldName;
     private final Object fieldValue;
