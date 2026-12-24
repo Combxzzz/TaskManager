@@ -2,6 +2,7 @@ package com.combos.TaskManager.controller;
 
 import com.combos.TaskManager.dto.TaskDTO.TaskRequestDTO;
 import com.combos.TaskManager.dto.TaskDTO.TaskResponseDTO;
+import com.combos.TaskManager.dto.TaskDTO.TaskStatusUpdateDTO;
 import com.combos.TaskManager.dto.TaskDTO.TaskUpdateDTO;
 import com.combos.TaskManager.entity.enums.TaskStatus;
 import com.combos.TaskManager.service.TaskService;
@@ -80,9 +81,9 @@ public class TaskController {
             @RequestHeader("X-User-Id") Long requesterId,
             @PathVariable Long id,
             @PathVariable Long projectId,
-            @RequestParam("status") TaskStatus newStatus
+            @RequestBody TaskStatusUpdateDTO request
     ) {
-        TaskResponseDTO updated = taskService.updateTaskStatus(newStatus, requesterId, projectId, id);
+        TaskResponseDTO updated = taskService.updateTaskStatus(request.status(), requesterId, projectId, id);
 
         return ResponseEntity.ok().body(updated);
     }
